@@ -24,6 +24,9 @@ UNKNOWN_GENRE_FOLDER="Unknown"
 
 # =============================================================================
 
+# Derived — do not edit
+SOURCE_NAME=$(basename "$SOURCE_DIR")
+
 # Find all supported audio files within a given directory
 find_audio_files() {
     find "$1" -type f \( \
@@ -83,8 +86,8 @@ process_artist() {
     echo "    Genre: $genre"
 
     mkdir -p "$DEST_DIR/$genre"
-    ln -sf "../../Clean/$artist_path" "$DEST_DIR/$genre/$artist"
-    echo "    Created symlink: $DEST_DIR/$genre/$artist -> ../../Clean/$artist_path"
+    ln -sf "../../$SOURCE_NAME/$artist_path" "$DEST_DIR/$genre/$artist"
+    echo "    Created symlink: $DEST_DIR/$genre/$artist -> ../../$SOURCE_NAME/$artist_path"
 }
 
 # =============================================================================

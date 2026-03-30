@@ -32,28 +32,37 @@ No files are duplicated — every artist folder is a symlink back to your origin
 
 ---
 
-## 📁 Source Library Structure Assumption
+## 📁 Library Structure
 
-The scripts assume your source library follows this structure:
+The scripts work with **any folder names and any location** — just set `SOURCE_DIR` and `DEST_DIR` in the configuration block.
 
-```
-Sources/
-└── Clean/
-    ├── #/
-    │   └── 2Pac/
-    ├── A/
-    │   └── Aphex Twin/
-    ├── M/
-    │   └── Morrissey/
-    └── Various Artists/
-```
+The only structural requirement is that `DEST_DIR` must be a **sibling** of `SOURCE_DIR` (i.e. share the same parent directory). This is what keeps the relative symlinks correct inside Docker containers.
 
-The genre view is created as a sibling directory:
+Example (folder names are just illustrative):
 
 ```
-Sources/
-├── Clean/          ← Original library (unchanged)
-└── Clean Genres/   ← Symlink-based genre view (created by these scripts)
+Music/
+├── MyLibrary/          ← SOURCE_DIR (original library, unchanged)
+└── MyLibrary Genres/   ← DEST_DIR (symlink view, created by these scripts)
+```
+
+Within `SOURCE_DIR`, the layout is controlled by `LIBRARY_DEPTH`:
+
+```
+# LIBRARY_DEPTH=2 (default) — Letter/Artist/
+MyLibrary/
+├── #/
+│   └── 2Pac/
+├── A/
+│   └── Aphex Twin/
+└── M/
+    └── Morrissey/
+
+# LIBRARY_DEPTH=1 — Artist/ (flat)
+MyLibrary/
+├── 2Pac/
+├── Aphex Twin/
+└── Morrissey/
 ```
 
 ---
@@ -158,21 +167,21 @@ systemctl restart genre-sync.service
 
 ## 🐳 Docker Compatibility
 
-Symlinks are created as **relative paths** to ensure they resolve correctly inside Docker containers.
+Symlinks are created as **relative paths**, derived from the source folder name automatically — no hardcoding required.
 
-For example:
+For example, if `SOURCE_DIR` ends in `MyLibrary`:
 ```
-Clean Genres/Rock - Indie/Morrissey → ../../Clean/M/Morrissey
+MyLibrary Genres/Rock - Indie/Morrissey → ../../MyLibrary/M/Morrissey
 ```
 
-To use the genre library inside a Docker container, mount the **parent `Sources` directory** rather than individual subdirectories:
+To use the genre library inside a Docker container, mount the **parent directory** (the one containing both `SOURCE_DIR` and `DEST_DIR`) rather than either subdirectory individually:
 
 ```yaml
 volumes:
-  - "/your/path/to/Music/Sources:/shared/Music:ro"
+  - "/your/path/to/Music:/music:ro"
 ```
 
-This ensures both `Clean/` and `Clean Genres/` are accessible under the same mount point, allowing the relative symlinks to resolve correctly.
+This ensures both the source library and the genre view are accessible under the same mount point, allowing the relative symlinks to resolve correctly.
 
 ---
 

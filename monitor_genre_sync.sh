@@ -29,6 +29,9 @@ UNKNOWN_GENRE_FOLDER="Unknown"
 
 # =============================================================================
 
+# Derived — do not edit
+SOURCE_NAME=$(basename "$SOURCE_DIR")
+
 log_message() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" | tee -a "$LOG_FILE"
 }
@@ -96,7 +99,7 @@ update_artist() {
     log_message "    Genre: $genre"
 
     mkdir -p "$DEST_DIR/$genre"
-    ln -sf "../../Clean/$rel_path" "$DEST_DIR/$genre/$artist"
+    ln -sf "../../$SOURCE_NAME/$rel_path" "$DEST_DIR/$genre/$artist"
     log_message "    Updated: $DEST_DIR/$genre/$artist"
 }
 
