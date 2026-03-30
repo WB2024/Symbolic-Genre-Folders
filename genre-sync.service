@@ -1,0 +1,21 @@
+[Unit]
+Description=Music Genre Symlink Sync Service
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/monitor_genre_sync.sh
+Restart=always
+RestartSec=10
+StandardOutput=append:/var/log/genre-sync.log
+StandardError=append:/var/log/genre-sync.log
+
+# Run as root (needed for accessing your media paths)
+User=root
+Group=root
+
+# Restart on failure
+StartLimitInterval=0
+
+[Install]
+WantedBy=multi-user.target
