@@ -82,6 +82,20 @@ apt-get install ffmpeg flac inotify-tools
 
 ---
 
+## ⚙️ Configuration
+
+Each script has a configuration block at the top. Edit these variables before deploying:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SOURCE_DIR` | — | Path to your source music library |
+| `DEST_DIR` | — | Path where the genre symlink view will be created |
+| `LIBRARY_DEPTH` | `2` | `1` = flat (`Artist/`), `2` = lettered (`Letter/Artist/`) |
+| `GENRE_SAMPLE_SIZE` | `5` | Files sampled per artist for genre voting |
+| `UNKNOWN_GENRE_FOLDER` | `"Unknown"` | Folder for artists with no genre tags |
+
+---
+
 ## 🚀 Installation
 
 ### 1. Copy scripts to `/usr/local/bin`
@@ -93,9 +107,9 @@ chmod +x /usr/local/bin/create_genre_symlinks.sh
 chmod +x /usr/local/bin/monitor_genre_sync.sh
 ```
 
-### 2. Edit paths in both scripts
+### 2. Edit the configuration block in both scripts
 
-Open each script and update the `SOURCE_DIR` and `DEST_DIR` variables to match your library paths:
+Open each script and update the variables at the top to match your setup:
 
 ```bash
 nano /usr/local/bin/create_genre_symlinks.sh
@@ -105,6 +119,9 @@ nano /usr/local/bin/monitor_genre_sync.sh
 ```bash
 SOURCE_DIR="/your/path/to/Music/Sources/Clean"
 DEST_DIR="/your/path/to/Music/Sources/Clean Genres"
+LIBRARY_DEPTH=2          # 1 = flat Artist/, 2 = Letter/Artist/
+GENRE_SAMPLE_SIZE=5      # files sampled per artist for genre voting
+UNKNOWN_GENRE_FOLDER="Unknown"  # folder for artists with no genre tags
 ```
 
 ### 3. Install the systemd service
@@ -163,9 +180,10 @@ This ensures both `Clean/` and `Clean Genres/` are accessible under the same mou
 
 ### `create_genre_symlinks.sh`
 1. Deletes the existing `Clean Genres` directory
-2. Loops through every letter folder (`A`, `B`, `C`, `#`, `Various Artists`, etc.)
-3. For each artist, finds one audio file and reads its `GENRE` metadata tag via `ffprobe`
-4. Creates `Clean Genres/{Genre}/{Artist}` as a relative symlink to the original artist folder
+2. Loops through artist folders (depth controlled by `LIBRARY_DEPTH`)
+3. For each artist, samples up to `GENRE_SAMPLE_SIZE` audio files and picks the genre by majority vote
+4. Artists with no genre tags are placed in `UNKNOWN_GENRE_FOLDER` rather than skipped
+5. Creates `Clean Genres/{Genre}/{Artist}` as a relative symlink to the original artist folder
 
 ### `monitor_genre_sync.sh`
 1. Runs a full rebuild on service start
@@ -214,10 +232,10 @@ All activity is logged to `/var/log/genre-sync.log`:
 
 ## ⚠️ Assumptions & Limitations
 
-- **One genre per artist** — the genre tag is read from the first audio file found in the artist folder. All files within an artist folder are assumed to share the same genre tag.
-- **Supported formats** — `.flac`, `.mp3`, `.m4a`, `.ogg`
-- **Genre tags must exist** — artists without genre metadata are skipped
-- **Two-level structure** — the source library must follow `Letter/Artist/` nesting
+- **Majority genre per artist** — genre is determined by the most common tag across up to `GENRE_SAMPLE_SIZE` sampled files. Artists with very mixed catalogues may not sort perfectly.
+- **Supported formats** — `.flac`, `.mp3`, `.m4a`, `.ogg`, `.opus`, `.aac`, `.wma`, `.wav`, `.aiff`, `.ape`, `.wv`
+- **Genre tags missing** — artists with no genre metadata are placed in the `Unknown` folder (configurable via `UNKNOWN_GENRE_FOLDER`) rather than skipped
+- **Configurable structure depth** — set `LIBRARY_DEPTH=1` for a flat `Artist/` layout or `LIBRARY_DEPTH=2` (default) for a `Letter/Artist/` layout
 
 ---
 
